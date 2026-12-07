@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Расходы по веткам</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1d9e75">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#f5f5f2;--card:#fff;--tx:#1c1c1a;--mut:#6f6f69;--ln:#e2e2dc;--ac:#1d9e75;--dg:#c0392b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#222221;--tx:#ececE8;--mut:#9a9a93;--ln:#383836;--ac:#3cc49a;--dg:#ee6a5b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161615;--card:#222221;--tx:#ececE8;--mut:#9a9a93;--ln:#383836;--ac:#3cc49a;--dg:#ee6a5b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.name{font-weight:700;font-size:18px}
+.row{display:flex;gap:8px;margin-top:10px}
+input{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--ac);color:#fff;cursor:pointer}
+button.g{background:transparent;color:var(--mut);border:1px solid var(--ln);padding:6px 10px;font-size:14px}
+button.x{background:transparent;color:var(--dg);padding:6px 8px}
+label{font-size:13px;color:var(--mut);display:block;margin-top:10px}
+pre{margin:12px 0 0;padding:10px;background:var(--bg);border-radius:10px;font:inherit;white-space:pre-wrap}
+ul{list-style:none;margin:10px 0 0;padding:0}
+li{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--ln)}
+li .a{flex:1}
+li.r .a{text-decoration:line-through;color:var(--mut)}
+.tag{font-size:12px;color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+<h1>Расходы по веткам</h1>
+<div id="list"></div>
+<div class="card">
+<div class="row" style="margin-top:0"><input id="nn" placeholder="Новая ветка, например Зелёная"><button id="addb">Добавить</button></div>
+</div>
+<button class="g" id="clr">Новый день (удалить всё)</button>
+</main>
+<script>
+var S=[];
+try{S=JSON.parse(localStorage.getItem("rashody")||"[]")}catch(e){S=[]}
+function save(){try{localStorage.setItem("rashody",JSON.stringify(S))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function calc(b){var sp=0,ret=false;b.p.forEach(function(p){if(p.r)ret=true;else sp+=p.a});
+sp=Math.round(sp*100)/100;return{sp:sp,ret:ret,left:Math.round((b.got-sp)*100)/100}}
+function txt(b){var c=calc(b);return b.n+"\nПолучил: "+b.got+"\nПотратил: "+c.sp+(c.ret?" с возвратом":"")+"\nОстаток: "+c.left}
+var focusId=null;
+function render(){
+var h="";
+S.forEach(function(b,i){
+h+='<div class="card"><div class="top"><span class="name">'+esc(b.n)+'</span><button class="x" data-del="'+i+'">Удалить</button></div>'
++'<label>Получил</label><input type="number" inputmode="decimal" value="'+(b.got||"")+'" data-got="'+i+'" placeholder="0">'
++'<label>Стоимость покупки</label><div class="row" style="margin-top:0"><input type="number" inputmode="decimal" id="in'+i+'" data-in="'+i+'" placeholder="Введите сумму"><button data-add="'+i+'">+</button></div>'
++'<ul>';
+b.p.forEach(function(p,j){h+='<li class="'+(p.r?"r":"")+'"><span class="a">'+p.a+'</span>'+(p.r?'<span class="tag">возврат</span>':'')+'<button class="g" data-ret="'+i+','+j+'">'+(p.r?"Отменить":"Возврат")+'</button><button class="x" data-rm="'+i+','+j+'">✕</button></li>'});
+h+='</ul><pre id="o'+i+'">'+esc(txt(b))+'</pre><div class="row"><button class="g" data-cp="'+i+'">Скопировать</button></div></div>'});
+document.getElementById("list").innerHTML=h;
+if(focusId){var f=document.getElementById(focusId);if(f)f.focus();focusId=null}
+}
+function addPurchase(i){var el=document.getElementById("in"+i);var v=parseFloat(String(el.value).replace(",","."));
+if(!(v>0))return;S[i].p.push({a:v,r:false});el.value="";save();focusId="in"+i;render()}
+document.addEventListener("click",function(e){var t=e.target,d=t.dataset;
+if(d.add!==undefined)addPurchase(+d.add);
+else if(d.ret){var a=d.ret.split(",");S[a[0]].p[a[1]].r=!S[a[0]].p[a[1]].r;save();render()}
+else if(d.rm){var a=d.rm.split(",");S[a[0]].p.splice(a[1],1);save();render()}
+else if(d.del!==undefined){if(confirm("Удалить ветку?")){S.splice(+d.del,1);save();render()}}
+else if(d.cp!==undefined){var s=txt(S[+d.cp]);if(navigator.clipboard)navigator.clipboard.writeText(s).then(function(){t.textContent="Скопировано"},function(){})}
+});
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.dataset.in!==undefined)addPurchase(+e.target.dataset.in)});
+document.addEventListener("input",function(e){var d=e.target.dataset;
+if(d.got!==undefined){var i=+d.got;S[i].got=parseFloat(String(e.target.value).replace(",","."))||0;save();document.getElementById("o"+i).textContent=txt(S[i])}});
+function addBranch(){var el=document.getElementById("nn");var n=el.value.trim();if(!n)return;S.push({n:n,got:0,p:[]});el.value="";save();render()}
+document.getElementById("addb").onclick=addBranch;
+document.getElementById("nn").addEventListener("keydown",function(e){if(e.key==="Enter")addBranch()});
+document.getElementById("clr").onclick=function(){if(confirm("Удалить все ветки и покупки?")){S=[];save();render()}};
+render();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+</script>
+</body>
+</html>
